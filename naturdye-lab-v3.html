@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NaturDye Lab — Calculadora + Simulador I+D</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET ─── */
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#080808;--s1:#0f0f0f;--s2:#161616;--s3:#1e1e1e;
+  --brd:#202020;--brd2:#2a2a2a;--txt:#e8e3dc;
+  --mu:#555;--mu2:#333;
+  --grn:#22c55e;--amb:#f59e0b;--red:#ef4444;--blu:#3a7bd5;
+}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--txt);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='.035'/%3E%3C/svg%3E");
+  opacity:.6;}
+
+/* ─── TOPBAR ─── */
+#topbar{position:sticky;top:0;z-index:300;height:52px;background:rgba(8,8,8,.96);backdrop-filter:blur(18px);border-bottom:1px solid var(--brd);padding:0 24px;display:flex;align-items:center;justify-content:space-between;}
+.logo-t{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;letter-spacing:.18em;text-transform:uppercase;}
+.logo-s{font-size:9px;letter-spacing:.13em;color:var(--mu2);margin-left:12px;padding-left:12px;border-left:1px solid var(--brd2);}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.tbdg{font-size:9px;padding:3px 9px;border-radius:14px;display:none;font-weight:600;}
+.tbdg-c{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:var(--red);}
+.tbdg-w{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.28);color:var(--amb);}
+
+/* ─── SECTION NAV ─── */
+#snav{position:sticky;top:52px;z-index:299;background:var(--s1);border-bottom:1px solid var(--brd);padding:0 24px;display:flex;}
+.snbtn{padding:13px 20px;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;border:none;background:transparent;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;transition:color .2s,border-color .2s;}
+.snbtn:hover{color:var(--txt);}
+.snbtn.act{color:var(--txt);border-bottom-color:var(--blu);}
+
+/* ─── SECTIONS ─── */
+.sec{display:none;position:relative;z-index:1;}
+.sec.act{display:block;}
+
+/* ─── SYNC TOAST ─── */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(6px);background:rgba(58,123,213,.96);color:#fff;padding:9px 22px;border-radius:24px;font-size:11px;font-weight:600;letter-spacing:.07em;z-index:9999;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 4px 22px rgba(58,123,213,.45);}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ════════════ CALCULADORA ════════════ */
+#sc .wrap{max-width:1120px;margin:0 auto;padding:0 22px;}
+#sc header{padding:36px 0 24px;border-bottom:1px solid var(--brd);margin-bottom:38px;}
+.logo-d{font-family:'Syne',sans-serif;font-size:clamp(1.8rem,3.8vw,3rem);font-weight:800;letter-spacing:-.4px;background:linear-gradient(135deg,#f5c518 0%,#e8956d 38%,#c0392b 72%,#8e44ad 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.tagl{font-size:.9rem;color:var(--mu);margin-top:5px;}
+.lgrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:38px;}
+.pill{display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:40px;border:1px solid var(--brd2);background:var(--s2);font-size:.75rem;font-weight:500;transition:border-color .2s,transform .2s;}
+.pill:hover{border-color:#3a3a3a;transform:translateY(-1px);}
+.pdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+/* main grid */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:38px;}
+@media(max-width:660px){.cgrid{grid-template-columns:1fr;}}
+.panel{background:var(--s2);border:1px solid var(--brd);border-radius:13px;padding:24px;transition:border-color .25s;}
+.panel:hover{border-color:#272727;}
+.plbl{font-size:.6rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:var(--mu);margin-bottom:14px;}
+/* color picker */
+.cpick-h{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;margin-bottom:14px;display:block;}
+.cpick-row{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+#colorPicker{width:60px;height:60px;border:none;border-radius:50%;cursor:pointer;background:none;padding:0;overflow:hidden;filter:saturate(1.15);}
+#colorPicker::-webkit-color-swatch-wrapper{padding:0;}
+#colorPicker::-webkit-color-swatch{border:none;border-radius:50%;}
+.chex{font-family:'DM Mono',monospace;font-size:1rem;font-weight:500;}
+.cname{font-size:.78rem;color:var(--mu);margin-top:2px;}
+.qlbl{font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;}
+.qgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+.qbtn{aspect-ratio:1;border-radius:8px;border:2px solid transparent;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s;position:relative;overflow:hidden;}
+.qbtn:hover{transform:scale(1.1);border-color:rgba(255,255,255,.22);}
+.qbtn.on{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.3);}
+.qbtn span{position:absolute;bottom:0;left:0;right:0;font-size:.49rem;text-align:center;padding:2px;background:rgba(0,0,0,.58);color:#fff;font-weight:600;backdrop-filter:blur(3px);}
+.brow{display:flex;align-items:center;gap:11px;margin-top:16px;padding-top:16px;border-top:1px solid var(--brd);}
+.blbl{font-size:.78rem;color:var(--mu);flex-shrink:0;}
+.binput{background:var(--s3);border:1px solid var(--brd2);border-radius:7px;color:var(--txt);font-family:'DM Mono',monospace;font-size:.9rem;padding:6px 10px;width:72px;text-align:center;outline:none;transition:border-color .2s;}
+.binput:focus{border-color:#3a3a3a;}
+/* result */
+.rprev{height:100px;border-radius:10px;margin-bottom:16px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:.75rem;color:rgba(255,255,255,.9);text-shadow:0 1px 4px rgba(0,0,0,.6);transition:background .5s;position:relative;overflow:hidden;}
+.rprev::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.14) 0%,transparent 55%);}
+.rprev-t{position:relative;z-index:1;}
+.rname{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;margin-bottom:4px;}
+.rdesc{font-size:.75rem;color:var(--mu);line-height:1.5;margin-bottom:14px;}
+.dtitle{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mu);margin-bottom:11px;}
+.ditem{margin-bottom:10px;}
+.drow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;}
+.dpig{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:500;}
+.ddot{width:7px;height:7px;border-radius:50%;}
+.damt{font-family:'DM Mono',monospace;font-size:.84rem;font-weight:500;}
+.dbar-bg{height:3px;background:var(--brd2);border-radius:2px;overflow:hidden;}
+.dbar-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.34,1.56,.64,1);}
+.dsub{font-size:.68rem;color:var(--mu2);margin-top:3px;}
+.pbox{background:var(--s3);border:1px solid var(--brd);border-radius:8px;padding:12px 14px;margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.pk{font-size:.59rem;text-transform:uppercase;letter-spacing:.16em;color:var(--mu2);margin-bottom:2px;}
+.pv{font-family:'DM Mono',monospace;font-size:.88rem;font-weight:500;}
+.lbox{background:var(--s3);border:1px solid var(--brd);border-radius:8px;padding:12px 14px;margin-top:9px;}
+.wbox{background:rgba(200,118,0,.08);border:1px solid rgba(200,118,0,.22);border-radius:8px;padding:10px 13px;margin-top:10px;font-size:.74rem;line-height:1.6;color:#c8861a;}
+.wbox strong{color:#e8a030;}
+.simgo{width:100%;padding:8px 12px;margin-top:12px;border-radius:7px;border:1px solid rgba(58,123,213,.38);background:rgba(58,123,213,.09);color:#6fa3f7;font-size:10px;font-weight:700;letter-spacing:.09em;cursor:pointer;transition:background .2s;}
+.simgo:hover{background:rgba(58,123,213,.2);}
+/* steps */
+.spanel{background:var(--s2);border:1px solid var(--brd);border-radius:13px;padding:24px;margin-bottom:38px;}
+.stitle{font-family:'Syne',sans-serif;font-size:1.1rem;margin-bottom:16px;}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;}
+.scard{background:var(--s3);border:1px solid var(--brd);border-radius:8px;padding:13px;}
+.snum{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;color:var(--brd2);line-height:1;margin-bottom:5px;}
+.stxt{font-size:.74rem;line-height:1.5;color:var(--mu);}
+.stxt strong{color:var(--txt);}
+/* compare */
+.cpanel{background:var(--s2);border:1px solid var(--brd);border-radius:13px;padding:24px;margin-bottom:38px;overflow-x:auto;}
+.ctitle{font-family:'Syne',sans-serif;font-size:1.1rem;margin-bottom:4px;}
+.csub{font-size:.77rem;color:var(--mu);margin-bottom:16px;}
+table{width:100%;border-collapse:collapse;font-size:.75rem;min-width:500px;}
+th{text-align:left;padding:8px 11px;font-size:.59rem;text-transform:uppercase;letter-spacing:.15em;color:var(--mu);border-bottom:1px solid var(--brd);font-weight:600;}
+td{padding:9px 11px;border-bottom:1px solid #0f0f0f;vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+.bnat{display:inline-block;padding:2px 8px;border-radius:14px;font-size:.66rem;font-weight:600;background:rgba(39,174,96,.13);color:#2ecc71;border:1px solid rgba(39,174,96,.28);}
+
+/* ════════════ SIMULADOR ════════════ */
+#ss .layout{display:grid;grid-template-columns:282px 1fr 300px;min-height:calc(100vh - 104px);}
+@media(max-width:860px){#ss .layout{grid-template-columns:1fr;}}
+.sl{border-right:1px solid var(--brd);padding:18px 15px;overflow-y:auto;}
+.sc2{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;position:relative;}
+.sr{border-left:1px solid var(--brd);padding:18px 15px;overflow-y:auto;display:flex;flex-direction:column;}
+.mlbl{font-size:.58rem;letter-spacing:.22em;color:var(--mu2);text-transform:uppercase;margin-bottom:13px;}
+/* pigment cards */
+.pgcard{border-radius:8px;padding:10px 11px 8px;margin-bottom:9px;border:1px solid;transition:background .4s,border-color .4s;}
+/* custom sliders — FIXED: input overlays track, never recreated */
+.sw-wrap{position:relative;}
+.sw-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}
+.sw-lbl{font-size:.71rem;font-weight:600;letter-spacing:.11em;text-transform:uppercase;transition:color .3s;}
+.sw-val{font-family:'DM Mono',monospace;font-size:.79rem;font-weight:700;transition:color .3s;}
+.sw-sub{font-size:8.5px;color:var(--mu2);margin-bottom:5px;min-height:13px;line-height:1.3;}
+.sw-track{position:relative;height:5px;border-radius:3px;background:#1a1a1a;margin-bottom:0;}
+.sw-fill{position:absolute;left:0;top:0;height:100%;border-radius:3px;pointer-events:none;transition:background .3s;}
+.sw-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;border:2px solid;background:#0a0a0a;pointer-events:none;transition:border-color .3s;}
+/* the actual range input — transparent, sits on top of everything */
+.sw-track input[type=range]{
+  position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);
+  opacity:0;cursor:pointer;margin:0;padding:0;-webkit-appearance:none;appearance:none;
+}
+/* agent buttons */
+.agbtn{width:100%;text-align:left;padding:8px 10px;border-radius:7px;border:1px solid var(--brd);background:rgba(255,255,255,.02);cursor:pointer;transition:all .2s;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+.agbtn.on{border-color:var(--blu);background:rgba(58,123,213,.1);box-shadow:0 0 9px rgba(58,123,213,.14);}
+.agico{font-size:13px;flex-shrink:0;}
+.aginf{flex:1;}
+.agn{font-size:.71rem;font-weight:600;transition:color .2s;}
+.ags{font-size:8px;color:var(--mu2);}
+.agdot{width:6px;height:6px;border-radius:50%;background:var(--brd2);transition:background .2s;flex-shrink:0;}
+.agbtn.on .agdot{background:var(--blu);}
+.agbtn.on .agn{color:#6fa3f7;}
+/* pH quick btns */
+.phq{display:flex;gap:3px;margin-top:6px;}
+.phqb{flex:1;font-size:8px;padding:3px 0;border-radius:4px;border:1px solid var(--brd);background:transparent;color:var(--mu2);cursor:pointer;transition:all .18s;font-family:'DM Mono',monospace;}
+.phqb:hover{border-color:#333;color:var(--mu);}
+.phqb.on{border-color:var(--blu);background:rgba(58,123,213,.12);color:#6fa3f7;}
+/* synced indicator */
+#synced-ind{display:none;padding:4px 12px;border-radius:14px;background:rgba(58,123,213,.1);border:1px solid rgba(58,123,213,.26);font-size:8.5px;color:#6fa3f7;margin-bottom:9px;text-align:center;}
+/* gummy */
+.gwrap{transition:filter .4s;}
+/* chips */
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:14px;}
+.chip{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:16px;font-family:'DM Mono',monospace;font-size:9px;border:1px solid;}
+/* stability */
+.stab-bg{height:5px;border-radius:3px;background:#111;overflow:hidden;margin-top:4px;}
+.stab-fill{height:100%;border-radius:3px;transition:width .6s cubic-bezier(.34,1.56,.64,1),background .35s;}
+/* antho indicator */
+#aind{margin-top:6px;padding:5px 9px;background:rgba(0,0,0,.3);border-radius:5px;display:flex;align-items:center;gap:7px;}
+#adot{width:15px;height:15px;border-radius:50%;flex-shrink:0;transition:background .4s,box-shadow .4s;}
+/* right tabs */
+.rtabs{display:flex;gap:3px;margin-bottom:14px;background:#080808;border-radius:7px;padding:3px;border:1px solid var(--brd);}
+.rtab{flex:1;padding:5px 2px;border-radius:5px;border:none;cursor:pointer;font-size:9px;font-weight:600;transition:all .2s;background:transparent;color:var(--mu2);}
+.rtab:hover{color:var(--mu);}
+.rtab.on{background:#181818;color:var(--txt);box-shadow:0 1px 4px rgba(0,0,0,.4);}
+.rtp{display:none;}
+.rtp.on{display:block;}
+/* alerts */
+.alcard{margin-bottom:7px;padding:9px 11px;border-radius:7px;border-left:3px solid;}
+.altr{font-size:8px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin-bottom:3px;}
+.almsg{font-size:9.5px;color:#ccc;line-height:1.5;}
+.al-c{background:rgba(239,68,68,.07);border-color:var(--red);}.al-c .altr{color:var(--red);}
+.al-w{background:rgba(245,158,11,.07);border-color:var(--amb);}.al-w .altr{color:var(--amb);}
+.al-i{background:rgba(58,123,213,.07);border-color:var(--blu);}.al-i .altr{color:#6fa3f7;}
+.al-ok{padding:18px 11px;background:rgba(34,197,94,.05);border:1px solid rgba(34,197,94,.14);border-radius:7px;text-align:center;}
+/* chart */
+.chwrap{background:#050505;border:1px solid var(--brd);border-radius:8px;padding:12px 9px 6px;}
+.chleg{display:flex;flex-direction:column;gap:4px;margin-top:8px;}
+.lrow{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:5px;}
+.lline{width:15px;height:2px;border-radius:1px;flex-shrink:0;}
+/* label */
+.lreg{background:#050505;border:1px solid var(--brd);border-radius:8px;padding:12px;margin-bottom:8px;}
+.lrtitle{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.lcode{font-family:'DM Mono',monospace;font-size:9px;color:#888;line-height:1.9;padding:7px 9px;background:#020202;border-radius:5px;border:1px solid #111;}
+.clbadge{padding:9px 11px;background:rgba(34,197,94,.05);border:1px solid rgba(34,197,94,.14);border-radius:7px;display:flex;align-items:center;gap:8px;margin-top:8px;}
+.mparams{background:#070707;border:1px solid var(--brd);border-radius:7px;overflow:hidden;margin-top:9px;}
+.mprow{display:flex;justify-content:space-between;padding:5px 10px;border-bottom:1px solid #0c0c0c;}
+.mprow:last-child{border-bottom:none;}
+.mpk{font-size:8.5px;color:var(--mu2);}
+.mpv{font-size:8.5px;font-family:'DM Mono',monospace;font-weight:600;}
+/* shared */
+.divl{height:1px;background:linear-gradient(to right,transparent,var(--brd2),transparent);margin:2px 0 16px;}
+.fin{animation:fi .28s ease forwards;}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+footer{border-top:1px solid var(--brd);padding:22px 24px;font-size:.71rem;color:var(--mu2);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;position:relative;z-index:1;}
+::-webkit-scrollbar{width:4px;height:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:#222;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div style="display:flex;align-items:center;">
+    <div style="width:6px;height:6px;border-radius:50%;background:var(--blu);box-shadow:0 0 8px var(--blu);margin-right:11px;flex-shrink:0;"></div>
+    <span class="logo-t">NaturDye Lab</span>
+    <span class="logo-s">Colorantes Naturales · Gominolas</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:7px;">
+    <span class="tbdg tbdg-c" id="tbc"></span>
+    <span class="tbdg tbdg-w" id="tbw"></span>
+    <div class="ldot"></div>
+    <span style="font-size:8.5px;color:var(--mu2);">LIVE</span>
+  </div>
+</div>
+
+<!-- SECTION NAV -->
+<nav id="snav">
+  <button class="snbtn act" id="nav-sc" onclick="goto('sc',this)">🎨 Calculadora de Recetas</button>
+  <button class="snbtn" id="nav-ss" onclick="goto('ss',this)">🧪 Simulador I+D</button>
+</nav>
+
+<!-- ═══════════════ CALCULADORA ═══════════════ -->
+<div id="sc" class="sec act">
+<div class="wrap">
+  <header>
+    <div class="logo-d">NaturDye Lab</div>
+    <p class="tagl">Calculadora profesional · Curcumina · Antocianinas · Ficocianina · FDA / EFSA</p>
+  </header>
+
+  <div class="lgrow">
+    <div class="pill"><div class="pdot" style="background:#f5c518;box-shadow:0 0 5px #f5c51866;"></div>Curcumina — Amarillo</div>
+    <div class="pill"><div class="pdot" style="background:#c0392b;box-shadow:0 0 5px #c0392b66;"></div>Antocianinas Col Morada — Rojo/Púrpura</div>
+    <div class="pill"><div class="pdot" style="background:#1a8fc1;box-shadow:0 0 5px #1a8fc166;"></div>Ficocianina Espirulina — Azul</div>
+    <div class="pill" style="margin-left:auto;font-size:.69rem;color:var(--mu2);">FDA 21 CFR §73 · EFSA E-100/163/6</div>
+  </div>
+
+  <div class="cgrid">
+    <div class="panel">
+      <div class="plbl">Color objetivo</div>
+      <span class="cpick-h">¿Qué color deseas?</span>
+      <div class="cpick-row">
+        <input type="color" id="colorPicker" value="#FF6B2C">
+        <div>
+          <div class="chex" id="c-hex">#FF6B2C</div>
+          <div class="cname" id="c-name">Elige un color o usa los accesos rápidos</div>
+        </div>
+      </div>
+      <div class="qlbl">Colores predefinidos</div>
+      <div class="qgrid" id="qgrid"></div>
+      <div class="brow">
+        <span class="blbl">Lote:</span>
+        <input type="number" class="binput" id="batch" value="1" min="0.1" step="0.5">
+        <span style="font-size:.77rem;color:var(--mu);">kg de masa</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="plbl">Fórmula resultante</div>
+      <div class="rprev" id="rprev" style="background:#1a1a1a;"><span class="rprev-t" id="rprev-t">—</span></div>
+      <div id="rbody"><div style="text-align:center;padding:26px 10px;color:var(--mu);"><div style="font-size:1.7rem;margin-bottom:8px;opacity:.3;">🎨</div><div style="font-size:.78rem;">Selecciona un color para ver la fórmula</div></div></div>
+    </div>
+  </div>
+
+  <div class="spanel" id="spanel" style="display:none;">
+    <div class="stitle">⚗️ Protocolo de Proceso</div>
+    <div class="sgrid" id="sgrid"></div>
+  </div>
+
+  <div class="cpanel">
+    <div class="ctitle">Equivalencia vs. Colorantes Sintéticos (CIELAB)</div>
+    <div class="csub">ΔE* &lt; 2.5 = diferencia imperceptible al ojo humano</div>
+    <table>
+      <thead><tr><th>Color</th><th>Sintético ref.</th><th>Natural equivalente</th><th>ΔE* prom.</th><th>Equiv.</th><th>Regulación</th></tr></thead>
+      <tbody id="ctbody"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>NaturDye Lab · FDA 21 CFR Part 73 · EFSA Reg. 1333/2008 · Investigación 2021–2026</span>
+    <span>Valores estimados. Validar siempre en lote piloto.</span>
+  </footer>
+</div>
+</div><!-- /sc -->
+
+<!-- ═══════════════ SIMULADOR ═══════════════ -->
+<div id="ss" class="sec">
+<div class="layout">
+
+  <!-- LEFT CONTROLS -->
+  <div class="sl">
+    <div class="mlbl">Formulación de Pigmentos</div>
+
+    <div class="pgcard" style="background:rgba(245,197,24,.04);border-color:rgba(245,197,24,.12);">
+      <div class="sw-wrap" id="sl-y">
+        <div class="sw-head"><span class="sw-lbl" id="lbl-y" style="color:#f5c518;">Curcumina</span><span class="sw-val" id="val-y" style="color:#f5c518;">30%</span></div>
+        <div class="sw-track">
+          <div class="sw-fill" id="fill-y" style="background:#f5c518;width:30%;"></div>
+          <div class="sw-thumb" id="thumb-y" style="border-color:#f5c518;left:30%;"></div>
+          <input type="range" id="inp-y" min="0" max="100" step="1" value="30">
+        </div>
+      </div>
+    </div>
+
+    <div class="pgcard" id="anthoCard" style="border-color:rgba(192,57,43,.15);">
+      <div class="sw-wrap" id="sl-r">
+        <div class="sw-head"><span class="sw-lbl" id="lbl-r" style="color:#c0392b;">Antocianinas</span><span class="sw-val" id="val-r" style="color:#c0392b;">40%</span></div>
+        <div class="sw-track">
+          <div class="sw-fill" id="fill-r" style="background:#c0392b;width:40%;"></div>
+          <div class="sw-thumb" id="thumb-r" style="border-color:#c0392b;left:40%;"></div>
+          <input type="range" id="inp-r" min="0" max="100" step="1" value="40">
+        </div>
+      </div>
+      <div id="aind"><div id="adot"></div><span style="font-size:8.5px;color:var(--mu2);" id="albl">Color activo según pH</span></div>
+    </div>
+
+    <div class="pgcard" style="background:rgba(26,143,193,.04);border-color:rgba(26,143,193,.12);">
+      <div class="sw-wrap" id="sl-b">
+        <div class="sw-head"><span class="sw-lbl" id="lbl-b" style="color:#1a8fc1;">Ficocianina</span><span class="sw-val" id="val-b" style="color:#1a8fc1;">20%</span></div>
+        <div class="sw-track">
+          <div class="sw-fill" id="fill-b" style="background:#1a8fc1;width:20%;"></div>
+          <div class="sw-thumb" id="thumb-b" style="border-color:#1a8fc1;left:20%;"></div>
+          <input type="range" id="inp-b" min="0" max="100" step="1" value="20">
+        </div>
+      </div>
+    </div>
+
+    <div class="divl"></div>
+    <div class="mlbl">Condiciones de Matriz</div>
+
+    <div style="background:rgba(255,255,255,.02);border:1px solid var(--brd);border-radius:8px;padding:11px 12px;margin-bottom:9px;">
+      <div class="sw-wrap" id="sl-ph">
+        <div class="sw-head"><span class="sw-lbl" id="lbl-ph" style="color:#e74c3c;">pH Matriz</span><span class="sw-val" id="val-ph" style="color:#e74c3c;">3.0</span></div>
+        <div class="sw-sub" id="sub-ph">Zona Rojo Intenso (catión flavilio)</div>
+        <div class="sw-track">
+          <div class="sw-fill" id="fill-ph" style="background:#e74c3c;width:20%;"></div>
+          <div class="sw-thumb" id="thumb-ph" style="border-color:#e74c3c;left:20%;"></div>
+          <input type="range" id="inp-ph" min="2.0" max="7.0" step="0.1" value="3.0">
+        </div>
+      </div>
+      <div class="phq" id="phq"></div>
+    </div>
+
+    <div style="background:rgba(255,255,255,.02);border:1px solid var(--brd);border-radius:8px;padding:11px 12px;margin-bottom:14px;">
+      <div class="sw-wrap" id="sl-t">
+        <div class="sw-head"><span class="sw-lbl" id="lbl-t" style="color:#22c55e;">Temperatura</span><span class="sw-val" id="val-t" style="color:#22c55e;">75°C</span></div>
+        <div class="sw-sub" id="sub-t">✓ Seguro para todos los pigmentos</div>
+        <div class="sw-track">
+          <div class="sw-fill" id="fill-t" style="background:#22c55e;width:25%;"></div>
+          <div class="sw-thumb" id="thumb-t" style="border-color:#22c55e;left:25%;"></div>
+          <input type="range" id="inp-t" min="60" max="120" step="1" value="75">
+        </div>
+      </div>
+    </div>
+
+    <div class="mlbl">Agentes de Control</div>
+    <button class="agbtn" id="ag-buf" onclick="toggleAg('buf')"><span class="agico">🧪</span><div class="aginf"><div class="agn">Buffer de Citrato</div><div class="ags">E 331 · Citrato trisódico · Estabiliza pH</div></div><div class="agdot"></div></button>
+    <button class="agbtn" id="ag-che" onclick="toggleAg('che')"><span class="agico">🔗</span><div class="aginf"><div class="agn">Quelante EDTA</div><div class="ags">E 385 · Secuestra Fe³⁺/Cu²⁺</div></div><div class="agdot"></div></button>
+    <button class="agbtn" id="ag-aox" onclick="toggleAg('aox')"><span class="agico">🛡️</span><div class="aginf"><div class="agn">Antioxidante</div><div class="ags">E 301 · Ascorbato Na · Protege cromóforos</div></div><div class="agdot"></div></button>
+  </div>
+
+  <!-- CENTER: GUMMY BEAR -->
+  <div class="sc2">
+    <div id="sglow" style="position:absolute;top:32%;left:50%;transform:translate(-50%,-50%);width:240px;height:240px;border-radius:50%;opacity:.06;filter:blur(60px);pointer-events:none;transition:background .5s;"></div>
+
+    <div id="synced-ind">🔗 Sincronizado desde Calculadora</div>
+
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:5px;">
+      <div id="cdot" style="width:10px;height:10px;border-radius:50%;transition:background .4s,box-shadow .4s;"></div>
+      <span id="chex" style="font-family:'DM Mono',monospace;font-size:19px;font-weight:500;letter-spacing:.04em;transition:color .4s;"></span>
+    </div>
+    <div id="cname" style="font-size:11px;color:var(--mu);letter-spacing:.14em;text-transform:uppercase;margin-bottom:20px;min-height:16px;"></div>
+
+    <div class="gwrap" id="gwrap">
+      <svg id="gsvg" viewBox="0 0 200 240" width="188" height="225" style="overflow:visible;">
+        <defs>
+          <radialGradient id="gG" cx="38%" cy="30%" r="64%">
+            <stop id="gG0" offset="0%" stop-color="#888" stop-opacity=".8"/>
+            <stop id="gG1" offset="55%" stop-color="#666" stop-opacity=".7"/>
+            <stop id="gG2" offset="100%" stop-color="#444" stop-opacity=".8"/>
+          </radialGradient>
+          <radialGradient id="shG" cx="34%" cy="27%" r="42%">
+            <stop offset="0%" stop-color="white" stop-opacity=".42"/>
+            <stop offset="100%" stop-color="white" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- shadow -->
+        <ellipse cx="100" cy="213" rx="50" ry="10" fill="black" opacity=".22"/>
+        <!-- body -->
+        <path id="gb" stroke-width="1.5" stroke-opacity=".3"
+          d="M100,20 C78,20 65,35 62,52 C55,50 44,53 42,64 C40,74 46,82 56,82
+             C54,92 53,105 55,118 C57,132 62,143 68,152 C72,158 78,162 85,164
+             L85,185 C85,192 90,197 100,197 C110,197 115,192 115,185 L115,164
+             C122,162 128,158 132,152 C138,143 143,132 145,118
+             C147,105 146,92 144,82 C154,82 160,74 158,64 C156,53 145,50 138,52
+             C135,35 122,20 100,20 Z" fill="url(#gG)"/>
+        <!-- shine -->
+        <path d="M100,20 C78,20 65,35 62,52 C55,50 44,53 42,64 C40,74 46,82 56,82
+                 C54,92 53,105 55,118 C57,132 62,143 68,152 C72,158 78,162 85,164
+                 L85,185 C85,192 90,197 100,197 C110,197 115,192 115,185 L115,164
+                 C122,162 128,158 132,152 C138,143 143,132 145,118
+                 C147,105 146,92 144,82 C154,82 160,74 158,64 C156,53 145,50 138,52
+                 C135,35 122,20 100,20 Z" fill="url(#shG)"/>
+        <!-- face -->
+        <circle id="gel" cx="87" cy="75" r="4.5" opacity=".68"/>
+        <circle id="ger" cx="113" cy="75" r="4.5" opacity=".68"/>
+        <circle cx="88.5" cy="73.5" r="1.4" fill="white" opacity=".5"/>
+        <circle cx="114.5" cy="73.5" r="1.4" fill="white" opacity=".5"/>
+        <ellipse id="gno" cx="100" cy="90" rx="5.5" ry="3.8" opacity=".42"/>
+        <circle cx="100" cy="89" r="1.6" fill="white" opacity=".38"/>
+        <path id="gsm" d="M93,96 Q100,103 107,96" fill="none" stroke-width="2" stroke-opacity=".42" stroke-linecap="round"/>
+        <circle id="gea" cx="62" cy="57" r="7" opacity=".42"/>
+        <circle id="geb" cx="138" cy="57" r="7" opacity=".42"/>
+        <!-- highlights -->
+        <circle cx="73" cy="130" r="5" fill="white" opacity=".055"/>
+        <circle cx="128" cy="108" r="3.5" fill="white" opacity=".045"/>
+        <circle cx="95" cy="155" r="2.5" fill="white" opacity=".055"/>
+      </svg>
+    </div>
+
+    <div class="chips" id="chips"></div>
+
+    <div style="margin-top:18px;width:100%;max-width:295px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span style="font-size:8px;letter-spacing:.17em;text-transform:uppercase;color:var(--mu2);">Índice de Estabilidad</span>
+        <span id="stabLbl" style="font-family:'DM Mono',monospace;font-size:10px;font-weight:600;"></span>
+      </div>
+      <div class="stab-bg"><div class="stab-fill" id="stabFill"></div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="sr">
+    <div class="rtabs">
+      <button class="rtab on" onclick="switchRT('alerts',this)">⚡ Alertas</button>
+      <button class="rtab" onclick="switchRT('chart',this)">📈 Degr.</button>
+      <button class="rtab" onclick="switchRT('label',this)">🏷️ Etiqueta</button>
+    </div>
+
+    <div class="rtp on" id="rtp-alerts">
+      <div class="mlbl">Alertas de Ingeniería</div>
+      <div id="alerts-body"></div>
+      <div class="mparams" id="mparams"></div>
+    </div>
+
+    <div class="rtp" id="rtp-chart">
+      <div class="mlbl">Degradación Estimada — 30 días</div>
+      <div class="chwrap"><svg id="dsvg" width="100%" viewBox="0 0 365 152" style="overflow:visible;"></svg></div>
+      <div class="chleg" id="chleg"></div>
+      <div style="margin-top:9px;padding:7px 9px;background:#050505;border:1px solid var(--brd);border-radius:6px;font-size:8px;color:var(--mu2);line-height:1.5;">
+        Modelo cinética 1er orden · <span style="font-family:'DM Mono',monospace;font-size:7.5px;color:var(--mu);">C(t)=C₀·e^(−kt)</span> · constantes ajustadas a pH y T actuales.
+      </div>
+    </div>
+
+    <div class="rtp" id="rtp-label">
+      <div class="mlbl">Etiqueta Clean Label</div>
+      <div class="lreg">
+        <div class="lrtitle"><span style="font-size:14px;">🇪🇺</span><span style="font-size:8px;letter-spacing:.17em;text-transform:uppercase;color:var(--mu2);font-weight:700;">EFSA / Unión Europea</span></div>
+        <div class="lcode" id="leu"></div>
+      </div>
+      <div class="lreg">
+        <div class="lrtitle"><span style="font-size:14px;">🇺🇸</span><span style="font-size:8px;letter-spacing:.17em;text-transform:uppercase;color:var(--mu2);font-weight:700;">FDA / Estados Unidos</span></div>
+        <div class="lcode" id="lfda"></div>
+        <div style="margin-top:5px;font-size:7.5px;color:var(--mu2);">Color Additives Exempt from Certification · 21 CFR Part 73</div>
+      </div>
+      <div class="clbadge">
+        <span style="font-size:19px;">🌿</span>
+        <div>
+          <div style="font-size:9.5px;font-weight:700;color:var(--grn);margin-bottom:2px;">100% Clean Label</div>
+          <div style="font-size:8px;color:var(--mu2);line-height:1.4;">Sin colorantes azoicos · Sin certificación obligatoria</div>
+        </div>
+      </div>
+      <div style="margin-top:9px;padding:8px 10px;background:#050505;border:1px solid var(--brd);border-radius:7px;display:flex;align-items:center;gap:9px;">
+        <div id="lswatch" style="width:32px;height:32px;border-radius:6px;flex-shrink:0;transition:background .4s;"></div>
+        <div>
+          <div id="lhex" style="font-family:'DM Mono',monospace;font-size:11px;font-weight:600;"></div>
+          <div id="lrat" style="font-size:8px;color:var(--mu2);margin-top:1px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /layout -->
+</div><!-- /ss -->
+
+<script>
+/* ════════════════════════════════════
+   STATE  (single source of truth)
+════════════════════════════════════ */
+var S = { y:30, r:40, b:20, pH:3.0, temp:75, buf:false, che:false, aox:false };
+var activeColorId = 'naranja_brillante';
+var toastTimer = null;
+
+/* ════════════════════════════════════
+   COLOR DATA
+════════════════════════════════════ */
+var COLORS = [
+  { id:'naranja_brillante', label:'Naranja Brillante', hex:'#FF6B2C',
+    pig:{y:[250,350],r:[100,180],b:[0,0]}, ph:'2.8–3.2', ratio:'2.5:1:0', stab:[5,5,3],
+    desc:'Naranja intenso y saturado. Ideal para mandarina, zanahoria o tropical.',
+    warn:['Mantener pH &lt; 3.5 — por encima vira a salmón.','Ácido cítrico 2.0–3.5% para asegurar pH.','Evitar vitamina C (ascorbato): decolora antocianinas.'],
+    steps:[{n:'01',t:'<strong>Cocinar masa</strong> a 95°C sin colorante.'},{n:'02',t:'<strong>Ajustar pH</strong> 2.8–3.2 con ácido cítrico.'},{n:'03',t:'<strong>Curcumina encapsulada</strong> a 70–75°C, agitar 2 min.'},{n:'04',t:'<strong>Antocianinas</strong> en solución acidificada pH 2.5, agitar 3 min.'},{n:'05',t:'<strong>Moldear</strong> a 55–60°C.'}],
+    fda:'color: antocianinas, cúrcuma', efsa:'E 163, E 100',
+    sim:{y:58,r:42,b:0,pH:3.0} },
+  { id:'naranja_intenso', label:'Naranja Intenso', hex:'#E85B1A',
+    pig:{y:[300,400],r:[100,180],b:[0,0]}, ph:'3.0–3.5', ratio:'2:1:0', stab:[5,5,3],
+    desc:'Naranja profundo y rojizo. Evoca fresa-naranja o sangría.',
+    warn:['Control pH crítico — verificar tras enfriamiento.','No exceder 400 mg/kg curcumina (sabor amargo).'],
+    steps:[{n:'01',t:'<strong>Cocinar</strong> masa a 95°C.'},{n:'02',t:'<strong>Ajustar pH</strong> 3.0–3.5.'},{n:'03',t:'<strong>Curcumina</strong> a 70°C, 3 min.'},{n:'04',t:'<strong>Antocianinas</strong> a 65°C, 3 min.'},{n:'05',t:'<strong>Moldear</strong> a 55°C.'}],
+    fda:'color: antocianinas, cúrcuma', efsa:'E 163, E 100',
+    sim:{y:68,r:32,b:0,pH:3.2} },
+  { id:'rojo_frambuesa', label:'Rojo Frambuesa', hex:'#C0392B',
+    pig:{y:[0,0],r:[350,500],b:[0,0]}, ph:'2.5–3.0', ratio:'0:1:0', stab:[5,4,2],
+    desc:'Rojo puro. Catión flavilio al máximo. Equiv. 90–98% con Rojo 40.',
+    warn:['pH muy ácido 2.5–3.0. Verificar sabor final.','T máx. de proceso: 80°C. Moldear rápido.','Sin vitamina C. Compatible con citrato sódico.'],
+    steps:[{n:'01',t:'<strong>Disolver antocianinas</strong> en agua pH 2.5.'},{n:'02',t:'<strong>Cocinar masa</strong>, añadir antocianinas a 75°C.'},{n:'03',t:'<strong>Ajustar pH</strong> final 2.5–3.0.'},{n:'04',t:'<strong>Moldear inmediatamente.</strong>'}],
+    fda:'color: antocianinas (col morada)', efsa:'E 163',
+    sim:{y:0,r:100,b:0,pH:2.7} },
+  { id:'verde_esmeralda', label:'Verde Esmeralda', hex:'#1A7A4A',
+    pig:{y:[60,120],r:[0,0],b:[150,250]}, ph:'4.8–5.5', ratio:'0.5:0:1.8', stab:[4,5,4],
+    desc:'Verde profundo. Perfecto para menta, lima o kiwi.',
+    warn:['⚠️ Ficocianina TERMOLÁBIL. Añadir SOLO a ≤60°C.','Ascorbato de sodio 0.05% para proteger cromóforo azul.','pH 4.8–5.5 imprescindible. Usar tampón citrato.'],
+    steps:[{n:'01',t:'<strong>Cocinar</strong> SIN ficocianina. Curcumina a 70°C.'},{n:'02',t:'<strong>Enfriar a 58–62°C</strong> — paso crítico.'},{n:'03',t:'<strong>Ficocianina</strong> en agua 30°C + ascorbato 0.05%.'},{n:'04',t:'<strong>Incorporar</strong> a ≤60°C, agitar suavemente.'},{n:'05',t:'<strong>Moldear</strong> a 55°C. No recalentar.'}],
+    fda:'color: ficocianina de espirulina, cúrcuma', efsa:'E 6, E 100',
+    sim:{y:22,r:0,b:78,pH:5.0} },
+  { id:'verde_lima', label:'Verde Lima', hex:'#6DBE45',
+    pig:{y:[150,200],r:[0,0],b:[80,120]}, ph:'4.5–5.0', ratio:'1.5:0:0.7', stab:[4,5,4],
+    desc:'Verde brillante limoso. Tono manzana o melón.',
+    warn:['⚠️ Ficocianina siempre por debajo de 60°C.'],
+    steps:[{n:'01',t:'<strong>Cocinar</strong> + curcumina a 70°C.'},{n:'02',t:'<strong>Enfriar</strong> a ≤60°C obligatorio.'},{n:'03',t:'<strong>Ficocianina</strong> en agua fría, 3 min.'},{n:'04',t:'<strong>Moldear</strong> a 55°C.'}],
+    fda:'color: cúrcuma, ficocianina de espirulina', efsa:'E 100, E 6',
+    sim:{y:52,r:0,b:48,pH:4.8} },
+  { id:'morado_profundo', label:'Morado Profundo', hex:'#5B2D8E',
+    pig:{y:[0,0],r:[300,450],b:[150,250]}, ph:'4.8–5.2', ratio:'0:2:1', stab:[4,3,3],
+    desc:'Morado oscuro. Antocianinas quinonoidales + ficocianina.',
+    warn:['pH 4.8–5.2 imprescindible — fuera de rango vira a rojo o gris.','⚠️ Ambos pigmentos sensibles al calor. Añadir a ≤60°C.','EDTA 0.01% mejora estabilidad 20–30%.'],
+    steps:[{n:'01',t:'<strong>Cocinar</strong> sin colorantes.'},{n:'02',t:'<strong>Enfriar</strong> a ≤60°C. Ajustar pH 4.8–5.2.'},{n:'03',t:'<strong>Antocianinas</strong> (solución pH 5.0).'},{n:'04',t:'<strong>Ficocianina</strong> en solución fría.'},{n:'05',t:'<strong>Moldear</strong> a 52–55°C.'}],
+    fda:'color: antocianinas, ficocianina de espirulina', efsa:'E 163, E 6',
+    sim:{y:0,r:60,b:40,pH:5.0} },
+  { id:'violeta', label:'Violeta', hex:'#8B54C4',
+    pig:{y:[0,0],r:[200,300],b:[100,150]}, ph:'4.8–5.2', ratio:'0:1.8:0.8', stab:[4,3,3],
+    desc:'Violeta equilibrado. Buena estabilidad a 6 meses con encapsulación.',
+    warn:['Control de pH igual que morado profundo.','⚠️ Ambos pigmentos a ≤60°C.'],
+    steps:[{n:'01',t:'<strong>Enfriar</strong> a ≤60°C. Ajustar pH 4.8–5.2.'},{n:'02',t:'<strong>Antocianinas</strong> en solución.'},{n:'03',t:'<strong>Ficocianina</strong> en agua fría.'},{n:'04',t:'<strong>Moldear</strong> a 52–55°C.'}],
+    fda:'color: antocianinas, ficocianina de espirulina', efsa:'E 163, E 6',
+    sim:{y:0,r:64,b:36,pH:4.9} },
+  { id:'lila', label:'Lila / Lavanda', hex:'#B89AC8',
+    pig:{y:[0,0],r:[100,150],b:[200,280]}, ph:'5.0–5.5', ratio:'0:0.6:1.8', stab:[3,3,4],
+    desc:'Pastel suave. Predomina ficocianina. Para sabores florales.',
+    warn:['pH alto acelera degradación de antocianinas.','⚠️ Ficocianina siempre a ≤60°C.'],
+    steps:[{n:'01',t:'<strong>Enfriar</strong> a 58°C. Ajustar pH 5.0–5.5.'},{n:'02',t:'<strong>Incorporar</strong> ambos pigmentos en frío.'},{n:'03',t:'<strong>Moldear</strong> a 50–54°C.'}],
+    fda:'color: ficocianina de espirulina, antocianinas', efsa:'E 6, E 163',
+    sim:{y:0,r:26,b:74,pH:5.2} },
+  { id:'azul_cielo', label:'Azul Cielo', hex:'#1A8FC1',
+    pig:{y:[0,0],r:[0,0],b:[200,350]}, ph:'5.0–6.0', ratio:'0:0:1', stab:[3,5,4],
+    desc:'Azul puro de espirulina. Ideal para arándano o menta.',
+    warn:['⚠️ SOLO ficocianina. Añadir a ≤55°C obligatorio.','Envase OPACO/barrera UV obligatorio.','Vida útil: 6–9 meses encapsulado + envase UV.'],
+    steps:[{n:'01',t:'<strong>Cocinar</strong> masa sin colorante.'},{n:'02',t:'<strong>Enfriar</strong> a 52–55°C obligatorio.'},{n:'03',t:'<strong>Ficocianina</strong> en agua fría (30°C) + trehalosa 10%.'},{n:'04',t:'<strong>Mezclar</strong> 5 min. Moldear a 50°C.'}],
+    fda:'color: ficocianina de espirulina (spirulina extract)', efsa:'E 6',
+    sim:{y:0,r:0,b:100,pH:5.5} },
+  { id:'amarillo_dorado', label:'Amarillo Dorado', hex:'#F5C518',
+    pig:{y:[250,400],r:[0,0],b:[0,0]}, ph:'3.0–5.5', ratio:'1:0:0', stab:[5,5,5],
+    desc:'Amarillo limpio y muy estable. El más estable del sistema.',
+    warn:['Curcumina libre fotosensible. Usar encapsulada (β-CD).','Estable en amplio rango pH 3.0–5.5.'],
+    steps:[{n:'01',t:'<strong>Disolver curcumina WS</strong> en agua 70–80°C.'},{n:'02',t:'<strong>Añadir</strong> durante o post cocción.'},{n:'03',t:'<strong>Moldear</strong> a temperatura estándar.'}],
+    fda:'color: cúrcuma (turmeric)', efsa:'E 100',
+    sim:{y:100,r:0,b:0,pH:3.5} },
+];
+
+var CMPDATA = [
+  ['#e74c3c','Rojo','Rojo 40 (Allura AC)','Antocianinas pH 2.5–3.0','2.0–3.5','90–98%','FDA §73.260 · EFSA E163'],
+  ['#f1c40f','Amarillo','Amarillo 5 (Tartrazina)','Curcumina encapsulada','1.8–2.8','92–97%','FDA §73.600 · EFSA E100'],
+  ['#2980b9','Azul','Azul 1 (Brillante FCF)','Ficocianina encapsulada','3.5–5.5','86–91%','FDA §73.530 · EFSA E6'],
+  ['#e67e22','Naranja','Rojo 40 + Amarillo 6','Curcumina + Antocianinas pH&lt;3.5','2.2–4.0','88–95%','Ambos exentos GMP'],
+  ['#27ae60','Verde','Azul 1 + Amarillo 5','Curcumina + Ficocianina','3.8–6.0','82–90%','Ambos exentos GMP'],
+  ['#8e44ad','Morado','Rojo 40 + Azul 1','Antocianinas pH 4.8–5.2 + Ficocianina','2.5–4.2','88–94%','Ambos exentos GMP'],
+];
+
+/* ════════════════════════════════════
+   COLOR ENGINE
+════════════════════════════════════ */
+function anthRGB(pH) {
+  var t;
+  if (pH <= 3.5) { t = (pH - 2) / 1.5; return { r: Math.round(210 - t*30), g: Math.round(30 + t*10), b: Math.round(60 + t*20) }; }
+  if (pH <= 4.5) { t = (pH - 3.5); return { r: Math.round(180 - t*80), g: Math.round(40 + t*10), b: Math.round(80 + t*100) }; }
+  t = Math.min((pH - 4.5) / 2.5, 1);
+  return { r: Math.round(100 - t*60), g: Math.round(50 + t*80), b: Math.round(180 + t*40) };
+}
+
+function blendColor(sy, sr, sb, pH) {
+  var aRGB = anthRGB(pH);
+  var yR=245, yG=195, yB=20;
+  var bR=26,  bG=130, bB=195;
+  var tot = sy + sr + sb;
+  if (tot === 0) return { r:38, g:38, b:38, a:0.12 };
+  var yw = sy/100, rw = sr/100, bw = sb/100;
+  return {
+    r: Math.min(255, Math.round(yR*yw + bR*bw + aRGB.r*rw)),
+    g: Math.min(255, Math.round(yG*yw + bG*bw + aRGB.g*rw)),
+    b: Math.min(255, Math.round(yB*yw + bB*bw + aRGB.b*rw)),
+    a: Math.min(0.9, 0.55 + (tot/300)*0.35)
+  };
+}
+
+function toHex(col) {
+  return '#' + [col.r, col.g, col.b].map(function(v) {
+    return Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+function hexToRgb(h) {
+  return { r: parseInt(h.slice(1,3),16), g: parseInt(h.slice(3,5),16), b: parseInt(h.slice(5,7),16) };
+}
+
+function rgbDist(a, b) {
+  return Math.sqrt(2*Math.pow(a.r-b.r,2) + 4*Math.pow(a.g-b.g,2) + 3*Math.pow(a.b-b.b,2));
+}
+
+function nearest(hex) {
+  var best = COLORS[0], bestD = 1e9;
+  for (var i = 0; i < COLORS.length; i++) {
+    var d = rgbDist(hexToRgb(hex), hexToRgb(COLORS[i].hex));
+    if (d < bestD) { bestD = d; best = COLORS[i]; }
+  }
+  return best;
+}
+
+function colorName(col) {
+  var r=col.r, g=col.g, b=col.b;
+  if (Math.max(r,g,b)-Math.min(r,g,b)<25 && r>200) return 'Blanco Perlado';
+  if (r>200 && g>160 && b<80) return 'Amarillo Ámbar';
+  if (r>215 && g>90  && b<80) return 'Naranja Tropical';
+  if (r>170 && g<80  && b<100) return 'Rojo Frambuesa';
+  if (r>140 && g<60  && b>100) return 'Magenta Cereza';
+  if (r>90  && g<80  && b>140) return 'Violeta Mora';
+  if (r<80  && g<80  && b>150) return 'Azul Espirulina';
+  if (r<90  && g>125 && b<100) return 'Verde Menta';
+  if (r>90  && g>120 && b<80)  return 'Lima Cítrico';
+  if (r<80  && g>95  && b>120) return 'Turquesa Marino';
+  if (r>110 && g>75  && b>110) return 'Lavanda Suave';
+  return 'Tono Personalizado';
+}
+
+/* ════════════════════════════════════
+   STABILITY ENGINE
+════════════════════════════════════ */
+function calcStab() {
+  var y=S.y, r=S.r, b=S.b, pH=S.pH, temp=S.temp;
+  var sc = 100, ws = [];
+  if (b > 0) {
+    if (temp > 60 && temp <= 75) { sc -= b*0.15; ws.push({lv:'w', pig:'Ficocianina', m:'Ficocianina en zona de riesgo ('+temp+'°C). Estabilidad reducida ~15–25%.'}); }
+    if (temp > 75 && temp <= 85) { sc -= b*0.35; ws.push({lv:'w', pig:'Ficocianina', m:'⚠️ Ficocianina degradándose ('+temp+'°C). t½ ≈ 15–30 min. Añadir post-cocción.'}); }
+    if (temp > 85)               { sc -= b*0.65; ws.push({lv:'c', pig:'Ficocianina', m:'🚨 CRÍTICO: Ficocianina se desnaturaliza a '+temp+'°C. t½ &lt; 10 min. Pérdida de color inevitable.'}); }
+    if (!S.aox && b > 20) ws.push({lv:'i', pig:'Ficocianina', m:'Añadir Antioxidante (ascorbato 0.05%) para proteger el cromóforo bilin.'});
+  }
+  if (r > 0) {
+    if (pH > 4.5) { sc -= r*0.25; ws.push({lv:'w', pig:'Antocianinas', m:'pH '+pH.toFixed(1)+' &gt; 4.5: Antocianinas quinonoidales. Color vira a azul-grisáceo.'}); }
+    if (pH > 5.5) { sc -= r*0.45; ws.push({lv:'c', pig:'Antocianinas', m:'🚨 pH '+pH.toFixed(1)+' &gt; 5.5: Antocianinas forman chalcona amarilla. Color inestable.'}); }
+    if (!S.buf && (pH < 2.8 || pH > 5.0)) ws.push({lv:'w', pig:'Antocianinas', m:'Sin Buffer de Citrato: el pH puede derivar. Usar tampón citrato 100–200 mM.'});
+    if (temp > 75) ws.push({lv:'w', pig:'Antocianinas', m:'Antocianinas a '+temp+'°C: t½ ≈ 2–4h a pH '+pH.toFixed(1)+'. Procesar y moldear rápido.'});
+    if (!S.che && r > 20) ws.push({lv:'i', pig:'Antocianinas', m:'Sin Quelante: Fe³⁺/Cu²⁺ pueden virar el color a gris-marrón. Añadir EDTA 0.01%.'});
+  }
+  if (y > 0) {
+    if (pH > 7) ws.push({lv:'w', pig:'Curcumina', m:'Curcumina inestable a pH &gt; 7.0. Hidrólisis del β-dicarbonilo acelerada.'});
+    if (!S.aox && y > 30) ws.push({lv:'i', pig:'Curcumina', m:'Curcumina fotosensible. Usar encapsulada (β-ciclodextrina) + envase con barrera UV.'});
+  }
+  if (S.aox && b > 0 && temp <= 80) sc += 5;
+  if (S.buf) sc += 3;
+  if (S.che && r > 0) sc += 4;
+  return { sc: Math.max(0, Math.min(100, Math.round(sc))), ws: ws };
+}
+
+/* ════════════════════════════════════
+   UPDATE GUMMY (called after any state change)
+════════════════════════════════════ */
+function updateGummy() {
+  var col = blendColor(S.y, S.r, S.b, S.pH);
+  var hex = toHex(col);
+  var lhex = toHex({ r: Math.min(255,col.r+50), g: Math.min(255,col.g+50), b: Math.min(255,col.b+50) });
+  var dhex = toHex({ r: Math.max(0,col.r-36), g: Math.max(0,col.g-36), b: Math.max(0,col.b-36) });
+
+  // SVG gradients
+  document.getElementById('gG0').setAttribute('stop-color', lhex);
+  document.getElementById('gG0').setAttribute('stop-opacity', Math.min(1, col.a + 0.18));
+  document.getElementById('gG1').setAttribute('stop-color', hex);
+  document.getElementById('gG1').setAttribute('stop-opacity', col.a);
+  document.getElementById('gG2').setAttribute('stop-color', dhex);
+  document.getElementById('gG2').setAttribute('stop-opacity', Math.min(1, col.a + 0.08));
+  document.getElementById('gb').setAttribute('stroke', dhex);
+  ['gel','ger','gno'].forEach(function(id) { document.getElementById(id).setAttribute('fill', dhex); });
+  document.getElementById('gsm').setAttribute('stroke', dhex);
+  document.getElementById('gea').setAttribute('fill', lhex);
+  document.getElementById('geb').setAttribute('fill', lhex);
+
+  // Glow + drop shadow
+  document.getElementById('sglow').style.background = hex;
+  document.getElementById('gwrap').style.filter = 'drop-shadow(0 0 28px ' + hex + '40)';
+
+  // Hex display
+  document.getElementById('chex').textContent = hex.toUpperCase();
+  document.getElementById('chex').style.color = hex;
+  document.getElementById('cdot').style.background = hex;
+  document.getElementById('cdot').style.boxShadow = '0 0 12px ' + hex + '88';
+  document.getElementById('cname').textContent = colorName(col);
+
+  // Antho indicator
+  var aRGB = anthRGB(S.pH);
+  var aHex = toHex(aRGB);
+  var ac = document.getElementById('anthoCard');
+  ac.style.background = 'rgba(' + aRGB.r + ',' + aRGB.g + ',' + aRGB.b + ',.05)';
+  ac.style.borderColor = 'rgba(' + aRGB.r + ',' + aRGB.g + ',' + aRGB.b + ',.2)';
+  document.getElementById('adot').style.background = aHex;
+  document.getElementById('adot').style.boxShadow = '0 0 7px ' + aHex + '88';
+  var albl = S.pH <= 3.5 ? '🔴 Rojo Intenso (catión flavilio)' : S.pH <= 4.5 ? '🟣 Violeta/Púrpura (quinonoidal)' : '🔵 Azul-Gris — zona inestable';
+  document.getElementById('albl').textContent = albl;
+
+  // Chips
+  var chips = [];
+  if (S.y > 0) chips.push('<div class="chip" style="background:rgba(245,197,24,.1);border-color:rgba(245,197,24,.28);color:#f5c518;"><div style="width:5px;height:5px;border-radius:50%;background:#f5c518;"></div>Y:' + S.y + '%</div>');
+  if (S.r > 0) chips.push('<div class="chip" style="background:rgba(' + aRGB.r + ',' + aRGB.g + ',' + aRGB.b + ',.12);border-color:rgba(' + aRGB.r + ',' + aRGB.g + ',' + aRGB.b + ',.32);color:' + aHex + ';"><div style="width:5px;height:5px;border-radius:50%;background:' + aHex + ';"></div>A:' + S.r + '%</div>');
+  if (S.b > 0) chips.push('<div class="chip" style="background:rgba(26,143,193,.1);border-color:rgba(26,143,193,.28);color:#1a8fc1;"><div style="width:5px;height:5px;border-radius:50%;background:#1a8fc1;"></div>B:' + S.b + '%</div>');
+  document.getElementById('chips').innerHTML = chips.join('');
+
+  // Stability
+  var res = calcStab();
+  var sc = res.sc, ws = res.ws;
+  var sc_col = sc >= 75 ? '#22c55e' : sc >= 45 ? '#f59e0b' : '#ef4444';
+  document.getElementById('stabLbl').textContent = sc + '% — ' + (sc >= 75 ? 'Estable' : sc >= 45 ? 'Moderado' : 'Inestable');
+  document.getElementById('stabLbl').style.color = sc_col;
+  document.getElementById('stabFill').style.width = sc + '%';
+  document.getElementById('stabFill').style.background = 'linear-gradient(90deg,' + sc_col + '88,' + sc_col + ')';
+  document.getElementById('stabFill').style.boxShadow = '0 0 7px ' + sc_col + '66';
+
+  // Topbar badges
+  var nc = 0, nw = 0;
+  ws.forEach(function(w) { if (w.lv === 'c') nc++; else if (w.lv === 'w') nw++; });
+  var ebc = document.getElementById('tbc'), ebw = document.getElementById('tbw');
+  if (nc > 0) { ebc.style.display = 'inline'; ebc.textContent = '🚨 ' + nc + ' CRÍTICO'; } else { ebc.style.display = 'none'; }
+  if (nw > 0) { ebw.style.display = 'inline'; ebw.textContent = '⚠️ ' + nw + ' AVISO'; } else { ebw.style.display = 'none'; }
+
+  // Right panel
+  updateRight(ws, hex);
+}
+
+function updateRight(ws, hex) {
+  // ALERTS
+  var ahtml = '';
+  if (ws.length === 0) {
+    ahtml = '<div class="al-ok"><div style="font-size:16px;margin-bottom:5px;">✅</div><div style="font-size:9.5px;color:var(--grn);font-weight:600;margin-bottom:2px;">Sin alertas activas</div><div style="font-size:8px;color:var(--mu2);">Formulación técnicamente estable.</div></div>';
+  } else {
+    ws.forEach(function(w) {
+      var cl = w.lv === 'c' ? 'al-c' : w.lv === 'w' ? 'al-w' : 'al-i';
+      ahtml += '<div class="alcard ' + cl + '"><div class="altr">' + w.pig + '</div><div class="almsg">' + w.m + '</div></div>';
+    });
+  }
+  document.getElementById('alerts-body').innerHTML = ahtml;
+
+  var mr = [
+    ['Temperatura', S.temp + '°C', S.temp > 85 ? '#ef4444' : S.temp > 75 ? '#f59e0b' : '#22c55e'],
+    ['pH Matriz', S.pH.toFixed(1), (S.pH < 2.8 || S.pH > 5.2) ? '#ef4444' : '#22c55e'],
+    ['Buffer', S.buf ? 'Activo' : 'Inactivo', S.buf ? '#22c55e' : '#444'],
+    ['Quelante', S.che ? 'Activo' : 'Inactivo', S.che ? '#22c55e' : '#444'],
+    ['Antioxidante', S.aox ? 'Activo' : 'Inactivo', S.aox ? '#22c55e' : '#444'],
+  ];
+  document.getElementById('mparams').innerHTML = mr.map(function(m) {
+    return '<div class="mprow"><span class="mpk">' + m[0] + '</span><span class="mpv" style="color:' + m[2] + ';">' + m[1] + '</span></div>';
+  }).join('');
+
+  // CHART
+  drawChart();
+
+  // LABEL
+  var eN = [], ing = [], fda = [];
+  if (S.y > 0) { ing.push('Curcumina (color)'); eN.push('E 100'); fda.push('turmeric (color)'); }
+  if (S.r > 0) { ing.push('Antocianinas de col morada (color)'); eN.push('E 163'); fda.push('red cabbage extract (color)'); }
+  if (S.b > 0) { ing.push('Ficocianina de espirulina (color)'); eN.push('E 6'); fda.push('spirulina extract (color)'); }
+  if (S.buf) { ing.push('Citrato trisódico (acidulante)'); eN.push('E 331'); }
+  if (S.che) { ing.push('EDTA disódico (secuestrante)'); eN.push('E 385'); }
+  if (S.aox) { ing.push('L-Ascorbato de sodio (antioxidante)'); eN.push('E 301'); }
+
+  document.getElementById('leu').innerHTML =
+    '<span style="color:#555;">COLORANTES: </span>' +
+    eN.map(function(e) { return '<span style="color:#3a7bd5;">' + e + '</span>'; }).join('<span style="color:#2a2a2a;">, </span>') +
+    '<br><span style="color:#555;">DECLARACIÓN: </span><span style="color:#6fa3f7;">' + (ing.join(', ') || 'ninguno') + '</span>';
+  document.getElementById('lfda').innerHTML =
+    '<span style="color:#555;">INGREDIENTS: </span><span style="color:#6fa3f7;">' + (fda.join(', ') || 'no added color') + '</span>';
+  document.getElementById('lswatch').style.background = hex;
+  document.getElementById('lswatch').style.boxShadow = '0 3px 12px ' + hex + '55';
+  document.getElementById('lhex').textContent = hex.toUpperCase();
+  document.getElementById('lhex').style.color = hex;
+  document.getElementById('lrat').textContent = 'Y' + S.y + ':A' + S.r + ':B' + S.b + ' · pH ' + S.pH.toFixed(1);
+}
+
+/* ════════════════════════════════════
+   DEGRADATION CHART
+════════════════════════════════════ */
+function drawChart() {
+  var W=365, H=152, PL=33, PR=11, PT=12, PB=28;
+  var cW = W-PL-PR, cH = H-PT-PB;
+  var tx = function(d) { return PL + (d/30)*cW; };
+  var ty = function(v) { return PT + cH - (v/100)*cH; };
+
+  var kP = S.b > 0 ? (S.temp>85?.12:S.temp>75?.06:S.temp>60?.025:.008) * (S.aox?.45:1) : 0;
+  var kA = S.r > 0 ? (S.pH>5.5?.09:S.pH>4.5?.045:S.pH>3.5?.018:.008) * (S.buf?.7:1) * (S.che?.8:1) : 0;
+  var kC = S.y > 0 ? (S.temp>80?.012:.004) * (S.aox?.5:1) : 0;
+
+  var data = [];
+  for (var d = 0; d <= 30; d++) {
+    data.push({ d:d, p: S.b>0 ? Math.round(100*Math.exp(-kP*d)) : null, a: S.r>0 ? Math.round(100*Math.exp(-kA*d)) : null, c: S.y>0 ? Math.round(100*Math.exp(-kC*d)) : null });
+  }
+
+  var html = '';
+  // Grid lines
+  [0,25,50,75,100].forEach(function(v) {
+    html += '<line x1="'+PL+'" y1="'+ty(v).toFixed(1)+'" x2="'+(PL+cW)+'" y2="'+ty(v).toFixed(1)+'" stroke="#181818" stroke-width="1"/>';
+    html += '<text x="'+(PL-3)+'" y="'+(ty(v)+3.5).toFixed(1)+'" text-anchor="end" font-size="7.5" fill="#2d2d2d">'+v+'%</text>';
+  });
+  [0,7,14,21,30].forEach(function(d) {
+    html += '<line x1="'+tx(d).toFixed(1)+'" y1="'+PT+'" x2="'+tx(d).toFixed(1)+'" y2="'+(PT+cH)+'" stroke="#141414" stroke-width="1"/>';
+    html += '<text x="'+tx(d).toFixed(1)+'" y="'+(H-7)+'" text-anchor="middle" font-size="7.5" fill="#2d2d2d">D'+d+'</text>';
+  });
+
+  var pigs = [{k:'c',col:'#f5c518',show:S.y>0},{k:'a',col:'#c0392b',show:S.r>0},{k:'p',col:'#1a8fc1',show:S.b>0}];
+  pigs.forEach(function(pg) {
+    if (!pg.show) return;
+    var pts = data.filter(function(d) { return d[pg.k] !== null; });
+    var line = pts.map(function(p, i) { return (i===0?'M':'L') + tx(p.d).toFixed(1) + ',' + ty(p[pg.k]).toFixed(1); }).join(' ');
+    var lastPt = pts[pts.length-1];
+    var area = line + ' L'+tx(lastPt.d).toFixed(1)+','+ty(0).toFixed(1) + ' L'+tx(pts[0].d).toFixed(1)+','+ty(0).toFixed(1)+' Z';
+    html += '<path d="'+area+'" fill="'+pg.col+'" opacity="0.08"/>';
+    html += '<path d="'+line+'" fill="none" stroke="'+pg.col+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>';
+  });
+
+  document.getElementById('dsvg').innerHTML = html;
+
+  var items = [];
+  var names = {c:'Curcumina', a:'Antocianinas', p:'Ficocianina'};
+  pigs.forEach(function(pg) {
+    if (!pg.show) return;
+    var half = null;
+    for (var i=0; i<data.length; i++) { if ((data[i][pg.k]||100) <= 50) { half = data[i]; break; } }
+    var t12 = half ? half.d + ' días' : '&gt;30 días';
+    items.push('<div class="lrow" style="background:'+pg.col+'0d;"><div class="lline" style="background:'+pg.col+';"></div><span style="font-size:9px;color:#555;">'+names[pg.k]+' · t½ est: <span style="color:'+pg.col+';font-family:DM Mono,monospace;">'+t12+'</span></span></div>');
+  });
+  document.getElementById('chleg').innerHTML = items.join('');
+}
+
+/* ════════════════════════════════════
+   SLIDER SYSTEM — FIXED
+   Input elements are never recreated.
+   Only fill/thumb/label visuals update.
+════════════════════════════════════ */
+function updateSliderVisuals(key, val) {
+  var configs = {
+    y:   { min:0,   max:100, id:'y'  },
+    r:   { min:0,   max:100, id:'r'  },
+    b:   { min:0,   max:100, id:'b'  },
+    pH:  { min:2.0, max:7.0, id:'ph' },
+    temp:{ min:60,  max:120, id:'t'  }
+  };
+  var cfg = configs[key];
+  if (!cfg) return;
+  var id = cfg.id;
+  var pct = ((val - cfg.min) / (cfg.max - cfg.min)) * 100;
+
+  // Determine color
+  var col = '#888';
+  if (key === 'y') col = '#f5c518';
+  else if (key === 'r') col = toHex(anthRGB(S.pH));
+  else if (key === 'b') col = '#1a8fc1';
+  else if (key === 'pH') col = val <= 3.5 ? '#e74c3c' : val <= 4.5 ? '#8e44ad' : '#2980b9';
+  else if (key === 'temp') col = val > 85 ? '#ef4444' : val > 75 ? '#f59e0b' : '#22c55e';
+
+  // Display value
+  var disp = (key === 'pH') ? val.toFixed(1) : val;
+  var unit = (key === 'pH') ? '' : (key === 'temp') ? '°C' : '%';
+
+  // Update visuals
+  var fillEl = document.getElementById('fill-' + id);
+  var thumbEl = document.getElementById('thumb-' + id);
+  var valEl = document.getElementById('val-' + id);
+  var lblEl = document.getElementById('lbl-' + id);
+  if (fillEl)  { fillEl.style.width = pct + '%'; fillEl.style.background = col; }
+  if (thumbEl) { thumbEl.style.left = pct + '%'; thumbEl.style.borderColor = col; }
+  if (valEl)   { valEl.textContent = disp + unit; valEl.style.color = col; }
+  if (lblEl)   { lblEl.style.color = col; }
+
+  // Sub-labels for pH and temp
+  if (key === 'pH') {
+    var subEl = document.getElementById('sub-ph');
+    if (subEl) subEl.innerHTML = val <= 3.5
+      ? '<span style="color:#e74c3c;">Zona Rojo Intenso (catión flavilio)</span>'
+      : val <= 4.5
+      ? '<span style="color:#8e44ad;">Zona Violeta/Púrpura (quinonoidal)</span>'
+      : '<span style="color:#2980b9;">Zona Azul/Degradación — inestable</span>';
+    // Sync input value
+    document.getElementById('inp-ph').value = val;
+    // Update pH quick buttons
+    buildPhQ();
+  }
+  if (key === 'temp') {
+    var subT = document.getElementById('sub-t');
+    if (subT) subT.innerHTML = val > 85
+      ? '<span style="color:#ef4444;">🚨 Zona crítica — desnaturalización ficocianina</span>'
+      : val > 75
+      ? '<span style="color:#f59e0b;">⚠️ Riesgo moderado</span>'
+      : '<span style="color:#22c55e;">✓ Seguro para todos los pigmentos</span>';
+    document.getElementById('inp-t').value = val;
+  }
+  if (key === 'y') document.getElementById('inp-y').value = val;
+  if (key === 'r') document.getElementById('inp-r').value = val;
+  if (key === 'b') document.getElementById('inp-b').value = val;
+}
+
+function updateAllSliderVisuals() {
+  updateSliderVisuals('y', S.y);
+  updateSliderVisuals('r', S.r);
+  updateSliderVisuals('b', S.b);
+  updateSliderVisuals('pH', S.pH);
+  updateSliderVisuals('temp', S.temp);
+  // Also re-color antho slider to pH-dependent color
+  updateSliderVisuals('r', S.r);
+}
+
+function buildPhQ() {
+  var el = document.getElementById('phq');
+  el.innerHTML = '';
+  var vals = [2.5, 3.0, 3.5, 4.0, 4.8, 5.5];
+  vals.forEach(function(v) {
+    var btn = document.createElement('button');
+    btn.className = 'phqb' + (Math.abs(S.pH - v) < 0.08 ? ' on' : '');
+    btn.textContent = v;
+    btn.onclick = function() { S.pH = v; updateAllSliderVisuals(); updateGummy(); };
+    el.appendChild(btn);
+  });
+}
+
+// Wire up all range inputs ONCE at init
+function initSliders() {
+  var sliderMap = { 'inp-y':'y', 'inp-r':'r', 'inp-b':'b', 'inp-ph':'pH', 'inp-t':'temp' };
+  Object.keys(sliderMap).forEach(function(inputId) {
+    var stateKey = sliderMap[inputId];
+    document.getElementById(inputId).addEventListener('input', function() {
+      S[stateKey] = parseFloat(this.value);
+      updateSliderVisuals(stateKey, S[stateKey]);
+      // Re-color antho slider when pH changes
+      if (stateKey === 'pH') updateSliderVisuals('r', S.r);
+      updateGummy();
+      // Hide "synced" indicator when user manually adjusts
+      document.getElementById('synced-ind').style.display = 'none';
+    });
+  });
+}
+
+/* ════════════════════════════════════
+   AGENT TOGGLE
+════════════════════════════════════ */
+function toggleAg(key) {
+  S[key] = !S[key];
+  document.getElementById('ag-' + key).classList.toggle('on', S[key]);
+  updateGummy();
+}
+
+/* ════════════════════════════════════
+   SYNC CALC → SIM
+════════════════════════════════════ */
+function syncToSim(color) {
+  var sim = color.sim || { y:50, r:30, b:20, pH:3.5 };
+  S.y = sim.y; S.r = sim.r; S.b = sim.b; S.pH = sim.pH;
+  updateAllSliderVisuals();
+  updateGummy();
+
+  // Show synced indicator in simulator
+  var ind = document.getElementById('synced-ind');
+  ind.style.display = 'block';
+  ind.textContent = '🔗 Sincronizado: ' + color.label;
+
+  // Toast
+  showToast('🔄 Simulador sincronizado con "' + color.label + '"');
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2800);
+}
+
+/* ════════════════════════════════════
+   CALCULATOR
+════════════════════════════════════ */
+function buildQGrid() {
+  document.getElementById('qgrid').innerHTML = COLORS.map(function(c) {
+    return '<button class="qbtn" style="background:' + c.hex + ';" onclick="calcPick(\'' + c.id + '\')" title="' + c.label + '" id="qb-' + c.id + '"><span>' + c.label.split(' ')[0] + '</span></button>';
+  }).join('');
+}
+
+function calcPick(id) {
+  activeColorId = id;
+  var color = COLORS.find(function(c) { return c.id === id; });
+  if (!color) return;
+  document.getElementById('colorPicker').value = color.hex;
+  document.getElementById('c-hex').textContent = color.hex.toUpperCase();
+  document.getElementById('c-name').textContent = color.label;
+  document.querySelectorAll('.qbtn').forEach(function(b) { b.classList.remove('on'); });
+  var btn = document.getElementById('qb-' + id);
+  if (btn) btn.classList.add('on');
+  renderCalcResult(color);
+  syncToSim(color);
+}
+
+document.getElementById('colorPicker').addEventListener('input', function() {
+  var hex = this.value;
+  document.getElementById('c-hex').textContent = hex.toUpperCase();
+  var color = nearest(hex);
+  var conf = Math.min(98, Math.max(0, Math.round(100 - rgbDist(hexToRgb(hex), hexToRgb(color.hex)) / 5)));
+  document.getElementById('c-name').textContent = 'Más cercano: ' + color.label + ' (~' + conf + '%)';
+  document.querySelectorAll('.qbtn').forEach(function(b) { b.classList.remove('on'); });
+  var btn = document.getElementById('qb-' + color.id);
+  if (btn) btn.classList.add('on');
+  renderCalcResult(color);
+  syncToSim(color);
+});
+
+document.getElementById('batch').addEventListener('input', function() {
+  var color = COLORS.find(function(c) { return c.id === activeColorId; });
+  if (color) renderCalcResult(color);
+});
+
+function renderCalcResult(color) {
+  var batch = parseFloat(document.getElementById('batch').value) || 1;
+  document.getElementById('rprev').style.background = color.hex;
+  document.getElementById('rprev-t').textContent = color.hex.toUpperCase() + ' · ' + color.label;
+
+  var pigDefs = [
+    { key:'y', name:'Curcumina', col:'#f5c518' },
+    { key:'r', name:'Antocianinas Col Morada', col:'#c0392b' },
+    { key:'b', name:'Ficocianina Espirulina', col:'#1a8fc1' },
+  ];
+  var maxRef = Math.max(color.pig.y[1] + color.pig.r[1] + color.pig.b[1], 100);
+  var bars = '', tlo = 0, thi = 0;
+
+  pigDefs.forEach(function(pd) {
+    var lo = color.pig[pd.key][0], hi = color.pig[pd.key][1];
+    if (lo === 0 && hi === 0) return;
+    var glo = (lo * batch / 1000).toFixed(2), ghi = (hi * batch / 1000).toFixed(2);
+    var elo = (parseFloat(glo) * 10).toFixed(1), ehi = (parseFloat(ghi) * 10).toFixed(1);
+    var pct = (hi / maxRef) * 100;
+    tlo += lo; thi += hi;
+    bars += '<div class="ditem fin">' +
+      '<div class="drow"><div class="dpig"><div class="ddot" style="background:' + pd.col + ';box-shadow:0 0 4px ' + pd.col + '55;"></div>' + pd.name + '</div>' +
+      '<div class="damt" style="color:' + pd.col + ';">' + lo + '–' + hi + ' mg/kg</div></div>' +
+      '<div class="dbar-bg"><div class="dbar-fill" style="width:0%;background:' + pd.col + ';" data-pct="' + pct + '"></div></div>' +
+      '<div class="dsub">Para ' + batch + 'kg → <span style="color:#aaa;font-family:DM Mono,monospace;">' + glo + '–' + ghi + ' g activo</span> · extracto ~10%: <span style="color:#aaa;font-family:DM Mono,monospace;">' + elo + '–' + ehi + ' g</span></div>' +
+      '</div>';
+  });
+
+  var slbls = ['Luz', 'pH', 'T°'];
+  var stabH = '';
+  color.stab.forEach(function(sv, i) {
+    var dots = '';
+    for (var d = 1; d <= 5; d++) {
+      dots += '<div style="width:6px;height:6px;border-radius:50%;background:' + (d <= sv ? (sv >= 4 ? '#22c55e' : sv === 3 ? '#f59e0b' : '#ef4444') : '#1e1e1e') + ';"></div>';
+    }
+    stabH += '<div style="display:flex;align-items:center;gap:5px;"><span style="font-size:8px;color:var(--mu2);width:20px;">' + slbls[i] + ':</span><div style="display:flex;gap:2px;">' + dots + '</div></div>';
+  });
+
+  var warnH = '';
+  if (color.warn && color.warn.length) {
+    warnH = '<div class="wbox"><strong>⚠️ Notas críticas</strong><br>' + color.warn.map(function(w) { return '· ' + w; }).join('<br>') + '</div>';
+  }
+
+  document.getElementById('rbody').innerHTML =
+    '<div class="rname fin" style="color:' + color.hex + ';">' + color.label + '</div>' +
+    '<div class="rdesc fin">' + color.desc + '</div>' +
+    '<div class="dtitle">Dosificación por pigmento</div>' + bars +
+    '<div class="pbox fin">' +
+      '<div><div class="pk">pH objetivo</div><div class="pv">' + color.ph + '</div></div>' +
+      '<div><div class="pk">Ratio C:A:F</div><div class="pv">' + color.ratio + '</div></div>' +
+      '<div><div class="pk">Total pigmento</div><div class="pv">' + tlo + '–' + thi + ' mg/kg</div></div>' +
+      '<div><div class="pk">Estabilidad (L/pH/T)</div><div style="display:flex;flex-direction:column;gap:3px;margin-top:2px;">' + stabH + '</div></div>' +
+    '</div>' +
+    '<div class="lbox fin">' +
+      '<div class="pk" style="margin-bottom:5px;">Etiquetado requerido</div>' +
+      '<div style="font-size:.74rem;margin-bottom:3px;color:#999;"><strong style="color:var(--mu);">FDA:</strong> "' + color.fda + '"</div>' +
+      '<div style="font-size:.74rem;color:#999;"><strong style="color:var(--mu);">EFSA/UE:</strong> "' + color.efsa + '"</div>' +
+    '</div>' +
+    warnH +
+    '<button class="simgo" onclick="goToSim(\'' + color.id + '\')">🧪 Abrir en Simulador I+D →</button>';
+
+  document.getElementById('spanel').style.display = 'block';
+  document.getElementById('sgrid').innerHTML = color.steps.map(function(s) {
+    return '<div class="scard fin"><div class="snum">' + s.n + '</div><div class="stxt">' + s.t + '</div></div>';
+  }).join('');
+
+  setTimeout(function() {
+    document.querySelectorAll('.dbar-fill').forEach(function(el) { el.style.width = el.dataset.pct + '%'; });
+  }, 60);
+}
+
+function goToSim(id) {
+  var color = COLORS.find(function(c) { return c.id === id; });
+  if (color) syncToSim(color);
+  document.querySelectorAll('.snbtn').forEach(function(b) { b.classList.remove('act'); });
+  document.getElementById('nav-ss').classList.add('act');
+  document.getElementById('sc').classList.remove('act');
+  document.getElementById('ss').classList.add('act');
+  window.scrollTo(0, 0);
+}
+
+function buildCmpTable() {
+  document.getElementById('ctbody').innerHTML = CMPDATA.map(function(row) {
+    return '<tr>' +
+      '<td><span style="display:inline-block;width:10px;height:10px;background:' + row[0] + ';border-radius:50%;margin-right:6px;vertical-align:middle;"></span>' + row[1] + '</td>' +
+      '<td>' + row[2] + '</td><td>' + row[3] + '</td>' +
+      '<td style="font-family:DM Mono,monospace;color:#2ecc71;">' + row[4] + '</td>' +
+      '<td><span class="bnat">' + row[5] + '</span></td>' +
+      '<td style="font-size:.69rem;color:var(--mu);">' + row[6] + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+/* ════════════════════════════════════
+   NAVIGATION
+════════════════════════════════════ */
+function goto(id, btn) {
+  document.querySelectorAll('.sec').forEach(function(s) { s.classList.remove('act'); });
+  document.querySelectorAll('.snbtn').forEach(function(b) { b.classList.remove('act'); });
+  document.getElementById(id).classList.add('act');
+  btn.classList.add('act');
+  window.scrollTo(0, 0);
+}
+
+function switchRT(id, btn) {
+  document.querySelectorAll('.rtab').forEach(function(b) { b.classList.remove('on'); });
+  document.querySelectorAll('.rtp').forEach(function(c) { c.classList.remove('on'); });
+  btn.classList.add('on');
+  document.getElementById('rtp-' + id).classList.add('on');
+}
+
+/* ════════════════════════════════════
+   INIT
+════════════════════════════════════ */
+// 1. Build static elements
+buildQGrid();
+buildCmpTable();
+// 2. Wire slider inputs (only once, never recreated)
+initSliders();
+buildPhQ();
+// 3. Set initial slider visuals to match state
+updateAllSliderVisuals();
+// 4. Render initial gummy
+updateGummy();
+// 5. Select first color in calculator (also syncs simulator)
+calcPick('naranja_brillante');
+</script>
+</body>
+</html>
